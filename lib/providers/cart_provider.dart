@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kolzumo_app/infrastructure/helpers/iva_calcular.dart';
 import 'package:kolzumo_app/infrastructure/models/promocion_model.dart';
 
 import '../infrastructure/models/cliente_model.dart';
@@ -114,34 +115,43 @@ class CartProvider extends ChangeNotifier {
   }
 
   double calcularDescuento(
-    List<Promocion> promocion, 
+    List<Promocion> promocion,
     InventarioProvider inventario,
     PreciosProvider precio,
     Cliente cliente,
-    List<MapEntry<int,int>> itemsCart
-
-    ){
-    
+    List<MapEntry<int, int>> itemsCart,
+  ) {
     double descuento = 0;
 
-    for (final entry in promocion){
+    for (final entry in promocion) {
+      if (entry.promocionde != 'Descuento') continue;
       final precioItem = precio.getByIds(entry.idproducto, cliente.idcategoriaCliente);
-      final cantidadItem = itemsCart
-        .firstWhere((item) => item.key == entry.idproducto)
-        .value;
+      final match = itemsCart.where((item) => item.key == entry.idproducto);
+      if (precioItem == null || match.isEmpty) continue;
 
-      descuento += (precioItem!.valor * cantidadItem) * (entry.porcentajesobreventa!/100);
+      final cantidadItem = match.first.value;
+      final porcentaje = entry.porcentajesobreventa ?? 0;
+      descuento += (precioItem.valor * cantidadItem) * (porcentaje / 100);
     }
 
     return descuento;
   }
 
+  /// Extrae el IVA incluido sobre el valor neto (post-descuento) de cada línea
+  /// cuando el cliente discrimina IVA (`ivadiscrimina == 1`).
   double calcularIVA(
-    List<MapEntry<int,int>> itemsCarrito, 
+    List<MapEntry<int, int>> itemsCarrito,
     InventarioProvider inventario,
     PreciosProvider precio,
-    Cliente cliente
-    ){
+    Cliente cliente, {
+    List<Promocion> promocionesDescuento = const [],
+  }) {
+    if (cliente.ivadiscrimina != 1) return 0.0;
+
+    final descuentosPorProducto = <int, int>{
+      for (final p in promocionesDescuento)
+        if (p.promocionde == 'Descuento') p.idproducto: p.porcentajesobreventa ?? 0,
+    };
 
     double totalIVA = 0;
 
@@ -150,16 +160,19 @@ class CartProvider extends ChangeNotifier {
       final precioItem = precio.getByIds(entry.key, cliente.idcategoriaCliente);
 
       if (product != null && precioItem != null) {
-        
-        final procentajeIVA = (precioItem.valor * entry.value) * (product.porcentajeiva/100);
+        final subtotalLinea = precioItem.valor * entry.value;
+        final pctDesc = descuentosPorProducto[entry.key] ?? 0;
+        final valorNetoLinea = subtotalLinea * (1 - (pctDesc / 100));
 
-        totalIVA += procentajeIVA;
+        totalIVA += IvaCalculator.calcular(
+          subtotal: valorNetoLinea,
+          porcentajeIva: product.porcentajeiva,
+          discriminaIva: true,
+        );
       }
     }
 
-
     return totalIVA;
-    
   }
 
 }

@@ -150,10 +150,20 @@ class Listaclientespromocion {
 
 extension PromocionExtension on Promocion {
   bool aplicaPara(Cliente cliente) {
-    return (nombrepromocionruta != null && nombrepromocionruta == cliente.nombreruta) ||
-        (idpromocioncatcli != null && idpromocioncatcli == cliente.idcategoriaCliente) ||
-        listaclientespromocion.any(
-          (p) => p.nombrecliente == cliente.nombreestablecimiento,
-        );
+    return switch (promocionpara) {
+      'Ruta' =>
+        (idpromocionruta != null && idpromocionruta == cliente.idruta) ||
+            (nombrepromocionruta != null &&
+                nombrepromocionruta == cliente.nombreruta),
+      'Categoria Cliente' =>
+        idpromocioncatcli != null &&
+            idpromocioncatcli == cliente.idcategoriaCliente,
+      'Cliente' => listaclientespromocion.any(
+          (p) =>
+              p.idcliente == cliente.idcliente ||
+              p.nombrecliente == cliente.nombreestablecimiento,
+        ),
+      _ => false,
+    };
   }
 }

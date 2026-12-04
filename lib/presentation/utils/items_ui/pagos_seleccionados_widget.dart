@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../../infrastructure/formatters/currency_formatter.dart';
 import '../../../infrastructure/models/pago_model.dart';
-import '../../../infrastructure/models/tipopago_model.dart';
 
 class PagosSeleccionadosWidget extends StatelessWidget {
   final List<PagoVenta> pagos;
@@ -21,8 +20,7 @@ class PagosSeleccionadosWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final checkout = context.watch<CheckoutProvider>();
-    final tipoPagoSel = checkout.tipoPago;
+    context.watch<CheckoutProvider>();
 
     if (pagos.isEmpty) {
       return Card(
@@ -150,17 +148,15 @@ class PagosSeleccionadosWidget extends StatelessWidget {
                     itemBuilder: (_) {
                       final items = <PopupMenuEntry<String>>[];
 
-                      if (tipoPagoSel != TipoPago.completo) {
-                        items.add(
-                          const PopupMenuItem<String>(
-                            value: 'editar',
-                            child: ListTile(
-                              leading: Icon(Icons.edit),
-                              title: Text('Editar'),
-                            ),
+                      items.add(
+                        const PopupMenuItem<String>(
+                          value: 'editar',
+                          child: ListTile(
+                            leading: Icon(Icons.edit),
+                            title: Text('Editar'),
                           ),
-                        );
-                      }
+                        ),
+                      );
 
                       items.add(
                         const PopupMenuItem<String>(

@@ -23,7 +23,7 @@ class CheckoutPagoPage extends StatelessWidget {
       context: context,
       builder: (_) => AgregarPagoDialog(
         metodo: metodo,
-        tipoPago: checkout.cliente?.pagocredito == 0 ? TipoPago.mixto : checkout.tipoPago,
+        tipoPago: checkout.cliente?.pagocredito == 0 ? TipoPago.completo : checkout.tipoPago,
         saldoPendiente: checkout.saldoPendiente,
       ),
     );

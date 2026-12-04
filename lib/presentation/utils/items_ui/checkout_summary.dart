@@ -4,7 +4,9 @@ import 'package:kolzumo_app/controllers/thermal_printer_controller.dart';
 import 'package:kolzumo_app/core/services/telemetry_service.dart';
 import 'package:kolzumo_app/data/database/daos/ventas_dao.dart';
 import 'package:kolzumo_app/data/database/database.dart';
+import 'package:kolzumo_app/infrastructure/helpers/promocion_helper.dart';
 import 'package:kolzumo_app/infrastructure/models/invoice.dart';
+import 'package:kolzumo_app/infrastructure/models/promocion_model.dart';
 import 'package:kolzumo_app/logic/auth_logic.dart';
 import 'package:kolzumo_app/presentation/screens/screen_home.dart';
 import 'package:kolzumo_app/presentation/utils/items_ui/success_sale_dialog_widget.dart';
@@ -157,24 +159,32 @@ class _CheckoutSummaryState extends State<CheckoutSummary> {
           await printer.printInvoice(invoiceVenta, consecutivoStr);
 
       // 3. Registra la venta en SQLite local (Drift)
+      final clienteActual = checkout.cliente!;
       await database.ventasDao.registrarVenta(
-        clienteId: checkout.cliente!.idcliente,
+        clienteId: clienteActual.idcliente,
         vendedorId: user.idvendedor,
         consecutivo: consecutivo,
-        rutaId: checkout.cliente!.idruta,
+        rutaId: clienteActual.idruta,
+        totalVenta: total,
         lineas: items.map((e) {
           final producto = inventario.getById(e.key);
           final precioItem = precio.getByIds(
                 e.key,
-                checkout.cliente!.idcategoriaCliente,
+                clienteActual.idcategoriaCliente,
               ) ??
               producto?.precio;
+          final promo = producto?.promocion;
+          final aplicaPromo = promo != null &&
+              promo.aplicaPara(clienteActual) &&
+              (promo.promocionde == 'Descuento' ||
+                  e.value >= promo.cantidadventa);
 
           return LineaVentaInput(
             productoId: e.key,
             cantidad: e.value,
             precioUnitario: precioItem?.valor ?? 0,
             porcentajeIva: producto?.porcentajeiva ?? 0,
+            promocionId: aplicaPromo ? promo.idpromocion : null,
           );
         }).toList(),
         pagos: checkout.pagos.map((e) {
@@ -185,8 +195,18 @@ class _CheckoutSummaryState extends State<CheckoutSummary> {
         }).toList(),
       );
 
-      // 4. Descuenta las existencias en SQLite local
-      await database.catalogosDao.descontarCantidadesVendidas(items);
+      // 4. Descuenta existencias reales en SQLite local (vendido + bonificación Cantidad/Encime)
+      final itemsConsumoStock = items.map((e) {
+        final producto = inventario.getById(e.key);
+        final promo = producto?.promocion;
+        final aplicaPromo = promo != null && promo.aplicaPara(clienteActual);
+        final consumoTotal = PromocionHelper.calcularConsumoStock(
+          aplicaPromo ? promo : null,
+          e.value,
+        );
+        return MapEntry(e.key, consumoTotal);
+      }).toList();
+      await database.catalogosDao.descontarCantidadesVendidas(itemsConsumoStock);
 
       await TelemetryService.instance.logEvent('sale_completed', {
         'consecutivo': consecutivoStr,

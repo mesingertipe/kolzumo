@@ -40,6 +40,7 @@ class VentaCompleta {
   final String? nombrecliente;
   final String nombrevendedor;
   final String gps;
+  final bool discriminaIva;
   final Map<int, String>? nombresProductos; 
   final Map<int, String>? nombresFormasPago;
   final Map<int, Promocion>? promocionesPorId;
@@ -51,6 +52,7 @@ class VentaCompleta {
     this.nombrecliente,
     required this.nombrevendedor,
     required this.gps,
+    this.discriminaIva = false,
     this.nombresProductos,
     this.nombresFormasPago,
     this.promocionesPorId,
@@ -62,6 +64,7 @@ class VentaCompleta {
       'detalleventa': detalle.map((d) => d.toBackendJson(
         nombreproducto: nombresProductos![d.productoId], 
         promocion: promocionesPorId?[d.promocionId],
+        discriminaIva: discriminaIva,
       )).toList(),
       'detallepagoventa': pagos.map((p) => p.toBackendJson(
         nombreformapago: nombresFormasPago?[p.formaPagoId],
@@ -80,11 +83,13 @@ class VentasDao extends DatabaseAccessor<AppDatabase> with _$VentasDaoMixin {
     required int vendedorId,
     required int consecutivo,
     int? rutaId,
+    double? totalVenta,
     required List<LineaVentaInput> lineas,
     required List<PagoVentaInput> pagos,
   }) async {
     return transaction(() async {
-      final total = lineas.fold<double>(0, (acc, l) => acc + l.subtotal);
+      final total =
+          totalVenta ?? lineas.fold<double>(0, (acc, l) => acc + l.subtotal);
 
       final ventaId = await into(ventas).insert(
         VentasCompanion.insert(

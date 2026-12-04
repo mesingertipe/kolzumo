@@ -155,11 +155,32 @@ class _StockWidgetState extends State<StockScreen> {
                   idproducto: r.promocion!.productoId,
                   producto: r.producto.nombre,
                   idpromocionruta: r.promocion!.rutaId,
-                  nombrepromocionruta: rutaProvider.rutaSeleccionada!.nombreruta,
+                  nombrepromocionruta: r.promocion!.rutaId != null
+                      ? rutaProvider.rutaSeleccionada!.nombreruta
+                      : null,
                   idpromocioncatcli: r.promocion!.categoriaClienteId,
-                  nombrepromocioncatcli: customerProvider
-                      .clienteSeleccionado!.nombrecategoriaCliente,
-                  listaclientespromocion: [],
+                  nombrepromocioncatcli: r.promocion!.categoriaClienteId != null
+                      ? customerProvider
+                          .clienteSeleccionado!.nombrecategoriaCliente
+                      : null,
+                  listaclientespromocion:
+                      r.promocion!.promocionpara == 'Cliente'
+                          ? [
+                              modelprom.Listaclientespromocion(
+                                idclientePromocion: 0,
+                                idcliente:
+                                    customerProvider.clienteSeleccionado!.idcliente,
+                                nombrecliente: customerProvider
+                                    .clienteSeleccionado!.nombreestablecimiento,
+                                idpromocion: r.promocion!.idpromocion,
+                                promocionde: r.promocion!.promocionde,
+                                fechadesde: r.promocion!.fechadesde,
+                                fechahasta: r.promocion!.fechahasta,
+                                producto: r.producto.nombre,
+                                mensaje: null,
+                              ),
+                            ]
+                          : [],
                 ),
         );
       }).toList();

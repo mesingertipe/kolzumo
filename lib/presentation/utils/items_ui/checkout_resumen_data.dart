@@ -57,13 +57,6 @@ CheckoutResumenData calcularResumenCheckout({
     (prom) => prom.promocionde == 'Descuento',
   );
 
-  final discriminaIVA = customerSel.ivadiscrimina == 1;
-
-  double valorIVA = 0;
-  if (discriminaIVA) {
-    valorIVA = cart.calcularIVA(items, inventario, precio, customerSel);
-  }
-
   final promocionesDescuento = promocionesItems
       .where((p) => p.promocionde == 'Descuento')
       .toList();
@@ -75,6 +68,19 @@ CheckoutResumenData calcularResumenCheckout({
     customerSel,
     items,
   );
+
+  final discriminaIVA = customerSel.ivadiscrimina == 1;
+
+  double valorIVA = 0;
+  if (discriminaIVA) {
+    valorIVA = cart.calcularIVA(
+      items,
+      inventario,
+      precio,
+      customerSel,
+      promocionesDescuento: promocionesDescuento,
+    );
+  }
 
   return (
     items: items,

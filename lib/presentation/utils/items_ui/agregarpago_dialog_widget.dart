@@ -51,7 +51,7 @@ class _AgregarPagoDialogState extends State<AgregarPagoDialog> {
   @override
   void initState() {
     super.initState();
-    _tipoPago = widget.tipoPago ?? TipoPago.mixto;
+    _tipoPago = widget.tipoPago ?? TipoPago.completo;
     _metodoPago = widget.metodo;
 
     if (widget.isEditing) {

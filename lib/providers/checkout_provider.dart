@@ -31,21 +31,21 @@ class CheckoutProvider extends ChangeNotifier {
 
   void reset() {
     metodoSeleccionado = null;
-    _tipoPago = clienteTieneCredito ? null : TipoPago.mixto;
+    _tipoPago = clienteTieneCredito ? null : TipoPago.completo;
     _pagos.clear();
     notifyListeners();
   }
 
   void clearTipoPago() {
-    _tipoPago = clienteTieneCredito ? null : TipoPago.mixto;
+    _tipoPago = clienteTieneCredito ? null : TipoPago.completo;
   }
 
   void actualizarCliente(Cliente? cliente) {
     if (_cliente == cliente) return;
     _cliente = cliente;
     _pagos.clear();
-    // Si el cliente no tiene crédito, se fija automáticamente pago de contado/mixto
-    _tipoPago = clienteTieneCredito ? null : TipoPago.mixto;
+    // Si el cliente no tiene crédito, se fija automáticamente pago completo
+    _tipoPago = clienteTieneCredito ? null : TipoPago.completo;
     notifyListeners();
   }
 
@@ -95,13 +95,13 @@ class CheckoutProvider extends ChangeNotifier {
   List<TipoPago> get tiposPagoDisponibles {
     if (clienteTieneCredito) {
       return const [
-        TipoPago.mixto, // No usar crédito (Pagar todo hoy)
+        TipoPago.completo, // No usar crédito (Pagar todo hoy)
         TipoPago.creditoparcial, // Usar crédito parcialmente
         TipoPago.credito, // Usar crédito total
       ];
     }
     return const [
-      TipoPago.mixto,
+      TipoPago.completo,
     ];
   }
 
@@ -146,7 +146,7 @@ class CheckoutProvider extends ChangeNotifier {
   }
 
   bool get puedeFinalizar {
-    final effectiveTipo = _tipoPago ?? (clienteTieneCredito ? null : TipoPago.mixto);
+    final effectiveTipo = _tipoPago ?? (clienteTieneCredito ? null : TipoPago.completo);
     if (effectiveTipo == null) {
       _motivoNoVenta = MotivoNoVenta.pagoVacio;
       return false;

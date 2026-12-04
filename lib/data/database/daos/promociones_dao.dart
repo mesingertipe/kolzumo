@@ -118,6 +118,15 @@ class PromocionesDao extends DatabaseAccessor<AppDatabase> with _$PromocionesDao
         .map((row) => row.promocionId)
         .get();
  
+    // Prioridad definida en DiagramaVentaPromocion_Iva:
+    // 1. Ruta -> 2. Categoría Cliente -> 3. Cliente
+    int prioridad(String para) => switch (para) {
+          'Ruta' => 1,
+          'Categoria Cliente' => 2,
+          'Cliente' => 3,
+          _ => 99,
+        };
+
     final promocionPorProducto = <int, Promocion>{};
     for (final promo in vigentes) {
       final aplica = switch (promo.promocionpara) {
@@ -127,7 +136,11 @@ class PromocionesDao extends DatabaseAccessor<AppDatabase> with _$PromocionesDao
         _ => false,
       };
       if (aplica) {
-        promocionPorProducto[promo.productoId] = promo;
+        final actual = promocionPorProducto[promo.productoId];
+        if (actual == null ||
+            prioridad(promo.promocionpara) < prioridad(actual.promocionpara)) {
+          promocionPorProducto[promo.productoId] = promo;
+        }
       }
     }
  

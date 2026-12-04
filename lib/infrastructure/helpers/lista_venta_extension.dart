@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:kolzumo_app/infrastructure/helpers/iva_calcular.dart';
+import 'package:kolzumo_app/infrastructure/helpers/promocion_helper.dart';
 
 import '../../data/database/daos/ventas_dao.dart';
 import '../../data/database/database.dart';
@@ -20,6 +21,7 @@ extension VentasDaoBatch on AppDatabase {
           ..where((c) => c.id.isIn(clienteIds)))
         .get();
     final clientesPorId = {for (final c in clientesRows) c.id: c.nombreEstablecimiento};
+    final clientesDiscriminaIvaPorId = {for (final c in clientesRows) c.id: c.ivaDiscrimina};
 
     // 3. Todos los detalles de TODAS las ventas del día, con JOIN a productos
     final detalleQuery = select(ventasDetalle).join([
@@ -85,6 +87,7 @@ extension VentasDaoBatch on AppDatabase {
         nombrecliente: clientesPorId[venta.clienteId] ?? '',
         nombrevendedor: nombrevendedor, 
         gps: gps,
+        discriminaIva: clientesDiscriminaIvaPorId[venta.clienteId] ?? false,
         nombresProductos: nombresProductosPorVenta[venta.id] ?? {},
         nombresFormasPago: nombresFormasPagoPorVenta[venta.id] ?? {}, 
         promocionesPorId: promocionesPorId,
@@ -121,23 +124,32 @@ extension VentaJson on Venta {
 extension VentaDetalleJson on VentaDetalle {
   Map<String, dynamic> toBackendJson({
     required String? nombreproducto,
-    Promocion? promocion, 
+    Promocion? promocion,
+    bool discriminaIva = false,
   }) {
-    
-    final valoriva = IvaCalculator.calcular(
-      subtotal: subtotal,
-      porcentajeIva: porcentajeIva,
-    );
-
     // Descuento: aplica solo si la promo es de tipo "Descuento"
     final valordescuento = (promocion?.promocionde == 'Descuento')
-      ? subtotal * ((promocion!.porcentajesobreventa ?? 0) / 100)
-      : 0.0;
+        ? subtotal * ((promocion!.porcentajesobreventa ?? 0) / 100)
+        : 0.0;
 
-    // Cantidad extra: aplica para "Encime" y "Cantidad"
-    final cantidadpromocion = (promocion?.promocionde == 'Encime' || promocion?.promocionde == 'Cantidad')
-      ? (promocion!.cantidadsobreventa ?? 0)
-      : 0;
+    // El IVA se extrae del valor neto (post-descuento) únicamente si el cliente discrimina IVA
+    final valorNeto = subtotal - valordescuento;
+    final valoriva = IvaCalculator.calcular(
+      subtotal: valorNeto,
+      porcentajeIva: porcentajeIva,
+      discriminaIva: discriminaIva,
+    );
+
+    // Cantidad extra: aplica para "Cantidad" (por bloques) y "Encime" (% en producto)
+    final cantidadpromocion = promocion == null
+        ? 0
+        : PromocionHelper.calcularBonificacionDesdeCampos(
+            promocionde: promocion.promocionde,
+            cantidadventa: promocion.cantidadventa,
+            cantidadsobreventa: promocion.cantidadsobreventa,
+            porcentajesobreventa: promocion.porcentajesobreventa,
+            cantidadVendida: cantidad,
+          );
   
     return {
       'iddetalleventa': id,
